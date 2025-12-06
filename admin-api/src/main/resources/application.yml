@@ -1,0 +1,53 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: backgom-cowork-admin
+  datasource:
+    url: jdbc:mariadb://human264.synology.me:3306/backgomCowork?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Seoul
+    username: backgom
+    password: "!a1s4d77490A"   # 👉 실제로는 환경변수로 빼는 걸 강력 추천
+    driver-class-name: org.mariadb.jdbc.Driver
+    hikari:
+      pool-name: backgom-cowork
+      maximum-pool-size: 50          # 2000은 DB 죽습니다… 현실적인 숫자로 줄이는 걸 강력 추천
+      minimum-idle: 3
+      idle-timeout: 600000           # 10분
+      max-lifetime: 1800000          # 30분
+      connection-timeout: 3000
+      keepalive-time: 300000
+      leak-detection-threshold: 30000
+      transaction-isolation: TRANSACTION_READ_COMMITTED
+      initialization-fail-timeout: 0
+      validation-timeout: 5000
+      connection-test-query: SELECT 1
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+mybatis:
+  mapper-locations: classpath*:mapper/*.xml
+  type-handlers-package: com.backgomCowork.admin.persistence.typehandler
+  configuration:
+    map-underscore-to-camel-case: true
+
+app:
+  cors:
+    allowed-origins: "http://localhost:5173"
+  jwt:
+    issuer: "notion-admin"
+    # ⚠️ 운영에서는 ENV로 반드시 주입(32바이트 이상)
+    secret: "${APP_JWT_SECRET:CHANGE_ME_CHANGE_ME_CHANGE_ME_CHANGE_ME_32}"
+    access-ttl: "PT15M"   # 15분
+    refresh-ttl: "P30D"   # 30일
+    refresh-cookie:
+      name: "admin_refresh"
+      path: "/api/admin/auth"
+      same-site: "Lax"
+      secure: false
+
+logging:
+  level:
+    org.flywaydb: info

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.backgomCowork.admin.persistence.mapper.DocumentMapper">
+
+    <resultMap id="DocumentResultMap" type="com.backgomCowork.core.domain.DocumentEntity">
+        <id     property="id"        column="id"/>
+        <result property="title"     column="title"/>
+        <result property="icon"      column="icon"/>
+        <result property="parentId"  column="parent_id"/>
+        <result property="content"   column="content"/>
+        <result property="type"      column="type"/>
+        <result property="date"      column="date"/>
+        <result property="starred"   column="starred"/>
+        <result property="ord"       column="ord"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <!-- parent_id = #{parentId} 인 문서들 -->
+    <select id="findByParentIdOrderByOrdAsc"
+            parameterType="string"
+            resultMap="DocumentResultMap">
+        select
+            id,
+            title,
+            icon,
+            parent_id,
+            content,
+            type,
+            date,
+            starred,
+            ord,
+            created_at,
+            updated_at
+        from documents
+        where parent_id = #{parentId}
+        order by ord asc
+    </select>
+
+    <!-- parent_id IS NULL 인 루트 문서들 -->
+    <select id="findByParentIdIsNullOrderByOrdAsc"
+            resultMap="DocumentResultMap">
+        select
+            id,
+            title,
+            icon,
+            parent_id,
+            content,
+            type,
+            date,
+            starred,
+            ord,
+            created_at,
+            updated_at
+        from documents
+        where parent_id is null
+        order by ord asc
+    </select>
+
+</mapper>

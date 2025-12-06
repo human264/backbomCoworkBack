@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.backgomCowork.admin.persistence.mapper.RefreshTokenMapper">
+
+    <!-- RefreshToken 도메인 매핑 -->
+    <resultMap id="RefreshTokenResultMap" type="com.backgomCowork.core.domain.RefreshToken">
+        <!-- 1) id 먼저 -->
+        <id property="id" column="id"/>
+
+        <!-- 2) result 들 전부 -->
+        <result property="tokenHash" column="token_hash"/>
+        <result property="expiresAt" column="expires_at"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="revokedAt" column="revoked_at"/>
+        <result property="replacedBy" column="replaced_by"/>
+        <result property="userAgent" column="user_agent"/>
+        <result property="ip" column="ip"/>
+
+        <!-- 3) association 은 result 뒤에 -->
+        <association property="admin" javaType="com.backgomCowork.core.domain.AdminUser">
+            <id     property="id"           column="admin_id"/>
+            <result property="email"        column="admin_email"/>
+            <result property="passwordHash" column="admin_password_hash"/>
+            <result property="enabled"      column="admin_enabled"/>
+            <result property="createdAt"    column="admin_created_at"/>
+            <result property="updatedAt"    column="admin_updated_at"/>
+        </association>
+    </resultMap>
+
+    <!-- refresh_tokens + admin_users 조인해서 1건 조회 -->
+    <select id="findByTokenHash"
+            parameterType="string"
+            resultMap="RefreshTokenResultMap">
+        select
+            rt.id,
+            rt.admin_id,
+            rt.token_hash,
+            rt.expires_at,
+            rt.created_at,
+            rt.revoked_at,
+            rt.replaced_by,
+            rt.user_agent,
+            rt.ip,
+            au.id            as admin_id,
+            au.email         as admin_email,
+            au.password_hash as admin_password_hash,
+            au.enabled       as admin_enabled,
+            au.created_at    as admin_created_at,
+            au.updated_at    as admin_updated_at
+        from refresh_tokens rt
+                 join admin_users au on rt.admin_id = au.id
+        where rt.token_hash = #{tokenHash}
+    </select>
+
+    <!-- 새 토큰 insert -->
+    <insert id="insert"
+            parameterType="com.backgomCowork.core.domain.RefreshToken">
+        insert into refresh_tokens (
+            id, admin_id, token_hash,
+            expires_at, created_at,
+            revoked_at, replaced_by,
+            user_agent, ip
+        ) values (
+                     #{id},
+                     #{admin.id},
+                     #{tokenHash},
+                     #{expiresAt},
+                     #{createdAt},
+                     #{revokedAt},
+                     #{replacedBy},
+                     #{userAgent},
+                     #{ip}
+                 )
+    </insert>
+
+    <!-- 회전/만료 시 revoke + replacedBy 갱신 -->
+    <update id="update"
+            parameterType="com.backgomCowork.core.domain.RefreshToken">
+        update refresh_tokens
+        set
+            revoked_at  = #{revokedAt},
+            replaced_by = #{replacedBy}
+        where id = #{id}
+    </update>
+
+</mapper>
